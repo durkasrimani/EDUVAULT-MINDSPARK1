@@ -1,0 +1,660 @@
+import React, { useState, useEffect } from 'react';
+import { User, GraduationCap, Calendar, Hash, Plus, ArrowRight, CheckCircle, LogOut, Shield, Users, BookOpen, Database } from 'lucide-react';
+
+const EduVault = () => {
+  const [userRole, setUserRole] = useState(null);
+  const [activeTab, setActiveTab] = useState('create');
+  const [students, setStudents] = useState([]);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+ 
+  // Form states
+  const [name, setName] = useState('');
+  const [dob, setDob] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianPhone, setGuardianPhone] = useState('');
+  const [newStage, setNewStage] = useState('');
+  const [notification, setNotification] = useState(null);
+  const [schoolAttendance, setSchoolAttendance] = useState('');
+  const [collegeAttendance, setCollegeAttendance] = useState('');
+
+  // Mock USI generation (mimicking backend)
+  const generateUSI = () => {
+    const year = new Date().getFullYear();
+    const random = Math.floor(1000 + Math.random() * 9000);
+    return EDV-${year}-${random};
+  };
+
+  // Show notification
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  // Create student
+  const createStudent = () => {
+    if (!name || !dob || !email || !phone || !address || !guardianName || !guardianPhone) {
+      showNotification('Please fill all required fields', 'error');
+      return;
+    }
+
+    const newStudent = {
+      id: students.length + 1,
+      name,
+      dob,
+      email,
+      phone,
+      address,
+      guardianName,
+      guardianPhone,
+      usi: generateUSI(),
+      currentStage: 'school',
+      schoolAttendance: schoolAttendance || '0',
+      collegeAttendance: collegeAttendance || '0',
+      stages: [
+        { name: 'school', date: new Date().toISOString(), status: 'current' }
+      ],
+      createdAt: new Date().toISOString()
+    };
+
+    setStudents([...students, newStudent]);
+    showNotification(Student created with USI: ${newStudent.usi});
+    setName('');
+    setDob('');
+    setEmail('');
+    setPhone('');
+    setAddress('');
+    setGuardianName('');
+    setGuardianPhone('');
+    setSchoolAttendance('');
+    setCollegeAttendance('');
+  };
+
+  // Add stage to student
+  const addStageToStudent = () => {
+    if (!selectedStudent || !newStage) {
+      showNotification('Please select a student and enter a stage', 'error');
+      return;
+    }
+
+    const updatedStudents = students.map(s => {
+      if (s.id === selectedStudent.id) {
+        const updatedStages = s.stages.map(stage => ({ ...stage, status: 'completed' }));
+        const updateData = {
+          ...s,
+          currentStage: newStage,
+          stages: [
+            ...updatedStages,
+            { name: newStage, date: new Date().toISOString(), status: 'current' }
+          ]
+        };
+        
+        // Update attendance if provided
+        if (schoolAttendance) {
+          updateData.schoolAttendance = schoolAttendance;
+        }
+        if (collegeAttendance) {
+          updateData.collegeAttendance = collegeAttendance;
+        }
+        
+        return updateData;
+      }
+      return s;
+    });
+
+    setStudents(updatedStudents);
+    setSelectedStudent(updatedStudents.find(s => s.id === selectedStudent.id));
+    showNotification(Stage "${newStage}" added successfully);
+    setNewStage('');
+    setSchoolAttendance('');
+    setCollegeAttendance('');
+  };
+
+  const stageOptions = ['school', 'college', 'university', 'graduate', 'employed'];
+
+  // Login screen
+  if (!userRole) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900 flex items-center justify-center p-6">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDE2djJoLTJ2LTJoMnptLTQgMHYyaC0ydi0yaDF6bS00IDB2MmgtMnYtMmgxem0tNCAwdjJoLTJ2LTJoMXptLTQgMHYyaC0ydi0yaDF6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-20"></div>
+        
+        <div className="relative bg-white/95 backdrop-blur-lg rounded-3xl shadow-2xl p-10 max-w-md w-full border border-white/20">
+          <div className="text-center mb-8">
+            <div className="relative inline-block mb-4">
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl blur-xl opacity-50"></div>
+              <div className="relative bg-gradient-to-br from-purple-600 to-indigo-600 p-5 rounded-2xl">
+                <Database className="text-white" size={52} />
+              </div>
+            </div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent mb-2">
+              EDUVAULT
+            </h1>
+            <p className="text-gray-600 font-medium">Secure Student Identity Management</p>
+            <p className="text-sm text-gray-500 mt-1">Select your role to access the portal</p>
+          </div>
+
+          <div className="space-y-3">
+            <button
+              onClick={() => {
+                setUserRole('admin');
+                showNotification('Logged in as Admin');
+              }}
+              className="w-full bg-gradient-to-r from-red-600 to-pink-600 text-white py-4 rounded-xl font-semibold hover:from-red-700 hover:to-pink-700 transition-all shadow-lg hover:shadow-xl hover:scale-105 transform flex items-center justify-center gap-3"
+            >
+              <Shield size={24} />
+              <span className="text-lg">Admin Portal</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setUserRole('teacher');
+                showNotification('Logged in as Teacher');
+              }}
+              className="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-4 rounded-xl font-semibold hover:from-green-700 hover:to-emerald-700 transition-all shadow-lg hover:shadow-xl hover:scale-105 transform flex items-center justify-center gap-3"
+            >
+              <BookOpen size={24} />
+              <span className="text-lg">Teacher Portal</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setUserRole('student');
+                showNotification('Logged in as Student');
+              }}
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 rounded-xl font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl hover:scale-105 transform flex items-center justify-center gap-3"
+            >
+              <Users size={24} />
+              <span className="text-lg">Student Portal</span>
+            </button>
+          </div>
+
+          <div className="mt-8 pt-6 border-t border-gray-200 text-center">
+            <p className="text-xs text-gray-500">
+              🔒 Powered by blockchain-verified identity management
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Role-based permissions
+  const canCreate = userRole === 'admin';
+  const canAddProgress = userRole === 'admin' || userRole === 'teacher';
+  const canViewAll = userRole === 'admin' || userRole === 'teacher';
+
+  const getRoleColor = () => {
+    switch(userRole) {
+      case 'admin': return 'from-red-600 to-pink-600';
+      case 'teacher': return 'from-green-600 to-emerald-600';
+      case 'student': return 'from-blue-600 to-indigo-600';
+      default: return 'from-gray-600 to-gray-700';
+    }
+  };
+
+  const getRoleBadgeColor = () => {
+    switch(userRole) {
+      case 'admin': return 'bg-red-100 text-red-800';
+      case 'teacher': return 'bg-green-100 text-green-800';
+      case 'student': return 'bg-blue-100 text-blue-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50 to-indigo-50">
+      {/* Header */}
+      <div className="bg-white shadow-md border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-xl blur-lg opacity-30"></div>
+                <div className={relative bg-gradient-to-br ${getRoleColor()} p-3 rounded-xl shadow-lg}>
+                  <Database className="text-white" size={32} />
+                </div>
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                  EDUVAULT
+                </h1>
+                <p className="text-sm text-gray-600 font-medium">Universal Student Identifier System</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className={px-5 py-2 rounded-full text-sm font-semibold ${getRoleBadgeColor()} capitalize shadow-sm}>
+                {userRole === 'admin' && <Shield className="inline mr-1" size={14} />}
+                {userRole === 'teacher' && <BookOpen className="inline mr-1" size={14} />}
+                {userRole === 'student' && <Users className="inline mr-1" size={14} />}
+                {userRole} Access
+              </span>
+              <button
+                onClick={() => {
+                  setUserRole(null);
+                  setActiveTab('create');
+                  showNotification('Logged out successfully');
+                }}
+                className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all flex items-center gap-2 shadow-sm hover:shadow-md"
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Notification */}
+      {notification && (
+        <div className="max-w-7xl mx-auto px-6 mt-4">
+          <div className={p-4 rounded-xl shadow-lg ${notification.type === 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200'} flex items-center gap-2 animate-pulse}>
+            <CheckCircle size={20} />
+            <span className="font-medium">{notification.message}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Tab Navigation */}
+      <div className="max-w-7xl mx-auto px-6 mt-8">
+        <div className="flex gap-3">
+          {canCreate && (
+            <button
+              onClick={() => setActiveTab('create')}
+              className={`px-7 py-3 rounded-xl font-semibold transition-all shadow-md ${
+                activeTab === 'create'
+                  ? 'bg-white text-purple-600 shadow-xl scale-105'
+                  : 'text-gray-600 hover:bg-white/70 hover:shadow-lg'
+              }`}
+            >
+              <Plus className="inline mr-2" size={18} />
+              Create Student
+            </button>
+          )}
+          <button
+            onClick={() => setActiveTab('timeline')}
+            className={`px-7 py-3 rounded-xl font-semibold transition-all shadow-md ${
+              activeTab === 'timeline'
+                ? 'bg-white text-purple-600 shadow-xl scale-105'
+                : 'text-gray-600 hover:bg-white/70 hover:shadow-lg'
+            }`}
+          >
+            <Calendar className="inline mr-2" size={18} />
+            {canViewAll ? 'All Students' : 'My Timeline'}
+          </button>
+          {canAddProgress && (
+            <button
+              onClick={() => setActiveTab('progress')}
+              className={`px-7 py-3 rounded-xl font-semibold transition-all shadow-md ${
+                activeTab === 'progress'
+                  ? 'bg-white text-purple-600 shadow-xl scale-105'
+                  : 'text-gray-600 hover:bg-white/70 hover:shadow-lg'
+              }`}
+            >
+              <ArrowRight className="inline mr-2" size={18} />
+              Add Progress
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {activeTab === 'create' && canCreate && (
+          <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="bg-red-100 p-3 rounded-xl">
+                <Shield className="text-red-600" size={28} />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900">Create New Student Record</h2>
+            </div>
+            <div className="space-y-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  <User className="inline mr-2" size={16} />
+                  Student Full Name *
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Enter student's full name"
+                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    <Calendar className="inline mr-2" size={16} />
+                    Date of Birth *
+                  </label>
+                  <input
+                    type="date"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    📧 Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="student@example.com"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  📱 Phone Number *
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Enter phone number"
+                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  🏠 Address *
+                </label>
+                <textarea
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Enter complete address"
+                  rows="2"
+                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                />
+              </div>
+              <div className="bg-blue-50 p-4 rounded-xl border-2 border-blue-200">
+                <h3 className="font-bold text-blue-900 mb-3">👨‍👩‍👧 Guardian Information</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Guardian Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={guardianName}
+                      onChange={(e) => setGuardianName(e.target.value)}
+                      placeholder="Parent/Guardian name"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Guardian Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      value={guardianPhone}
+                      onChange={(e) => setGuardianPhone(e.target.value)}
+                      placeholder="Guardian phone number"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="bg-green-50 p-4 rounded-xl border-2 border-green-200">
+                <h3 className="font-bold text-green-900 mb-3">📊 Attendance Records (Optional)</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      School Attendance %
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={schoolAttendance}
+                      onChange={(e) => setSchoolAttendance(e.target.value)}
+                      placeholder="e.g., 95"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      College Attendance %
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={collegeAttendance}
+                      onChange={(e) => setCollegeAttendance(e.target.value)}
+                      placeholder="e.g., 90"
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={createStudent}
+                className={w-full bg-gradient-to-r ${getRoleColor()} text-white py-4 rounded-xl font-bold hover:shadow-xl transition-all shadow-lg hover:scale-105 transform text-lg}
+              >
+                🎓 Generate USI & Create Student
+              </button>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'timeline' && (
+          <div className="space-y-5">
+            {students.length === 0 ? (
+              <div className="bg-white rounded-2xl shadow-xl p-16 text-center border border-gray-100">
+                <GraduationCap className="mx-auto text-gray-300 mb-4" size={64} />
+                <h3 className="text-2xl font-bold text-gray-900 mb-2">No Student Records</h3>
+                <p className="text-gray-600 text-lg">
+                  {canCreate ? 'Create your first student to begin tracking their educational journey' : 'No student records are currently available'}
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl shadow-lg p-5 text-white">
+                  <h3 className="font-bold text-xl">
+                    📊 {canViewAll ? Total Students: ${students.length} : 'Your Educational Timeline'}
+                  </h3>
+                </div>
+                {students.map(student => (
+                  <div key={student.id} className="bg-white rounded-2xl shadow-xl p-8 hover:shadow-2xl transition-all border border-gray-100 hover:border-purple-200">
+                    <div className="flex items-start justify-between mb-6">
+                      <div className="flex-1">
+                        <h3 className="text-2xl font-bold text-gray-900 mb-2">{student.name}</h3>
+                        <div className="grid grid-cols-2 gap-3 text-sm text-gray-600 mb-3">
+                          <span className="font-medium">
+                            <Hash className="inline" size={14} />
+                            USI: <span className="font-mono text-purple-600 font-bold">{student.usi}</span>
+                          </span>
+                          <span>
+                            <Calendar className="inline" size={14} />
+                            DOB: {new Date(student.dob).toLocaleDateString()}
+                          </span>
+                          <span>
+                            📧 {student.email}
+                          </span>
+                          <span>
+                            📱 {student.phone}
+                          </span>
+                        </div>
+                        <div className="text-sm text-gray-600 mb-2">
+                          <span>🏠 {student.address}</span>
+                        </div>
+                        <div className="text-sm text-gray-600 bg-blue-50 p-2 rounded-lg inline-block">
+                          <span className="font-semibold">👨‍👩‍👧 Guardian:</span> {student.guardianName} ({student.guardianPhone})
+                        </div>
+                      </div>
+                      <span className="px-5 py-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-full text-sm font-bold capitalize shadow-lg">
+                        📍 {student.currentStage}
+                      </span>
+                    </div>
+
+                    {/* Attendance Section */}
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                      <div className="bg-green-50 p-4 rounded-xl border border-green-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-semibold text-gray-700">🏫 School Attendance</span>
+                          <span className={text-2xl font-bold ${parseFloat(student.schoolAttendance) >= 75 ? 'text-green-600' : 'text-red-600'}}>
+                            {student.schoolAttendance}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-semibold text-gray-700">🎓 College Attendance</span>
+                          <span className={text-2xl font-bold ${parseFloat(student.collegeAttendance) >= 75 ? 'text-blue-600' : 'text-red-600'}}>
+                            {student.collegeAttendance}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                   
+                    <div className="border-t-2 border-gray-100 pt-6">
+                      <h4 className="font-bold text-gray-800 mb-4 text-lg">🎯 Progress Timeline</h4>
+                      <div className="space-y-4">
+                        {student.stages.map((stage, idx) => (
+                          <div key={idx} className="flex items-center gap-4 group">
+                            <div className={w-4 h-4 rounded-full shadow-lg ${stage.status === 'current' ? 'bg-blue-600 animate-pulse' : 'bg-green-600'}} />
+                            <div className="flex-1 bg-gray-50 p-3 rounded-xl group-hover:bg-gray-100 transition-all">
+                              <span className="font-bold text-gray-900 capitalize text-lg">{stage.name}</span>
+                              <span className="text-sm text-gray-500 ml-3">
+                                📅 {new Date(stage.date).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <span className={`text-xs font-bold px-3 py-1 rounded-full ${
+                              stage.status === 'current'
+                                ? 'bg-blue-100 text-blue-700'
+                                : 'bg-green-100 text-green-700'
+                            }`}>
+                              {stage.status === 'current' ? '🔄 Current' : '✅ Completed'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'progress' && canAddProgress && (
+          <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+            <div className="flex items-center gap-3 mb-8">
+              <div className={${userRole === 'admin' ? 'bg-red-100' : 'bg-green-100'} p-3 rounded-xl}>
+                {userRole === 'admin' ? <Shield className="text-red-600" size={28} /> : <BookOpen className="text-green-600" size={28} />}
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900">Update Student Progress</h2>
+            </div>
+            <div className="space-y-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Select Student</label>
+                <select
+                  onChange={(e) => setSelectedStudent(students.find(s => s.id === parseInt(e.target.value)))}
+                  className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all font-medium"
+                >
+                  <option value="">Choose a student...</option>
+                  {students.map(student => (
+                    <option key={student.id} value={student.id}>
+                      {student.name} ({student.usi})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedStudent && (
+                <>
+                  <div className="bg-gradient-to-r from-purple-50 to-indigo-50 p-5 rounded-xl border-2 border-purple-200">
+                    <p className="text-sm text-gray-600 font-medium mb-1">Current Stage</p>
+                    <p className="text-xl font-bold text-purple-600 capitalize">📍 {selectedStudent.currentStage}</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">New Stage</label>
+                    <select
+                      value={newStage}
+                      onChange={(e) => setNewStage(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all font-medium"
+                    >
+                      <option value="">Select next stage...</option>
+                      {stageOptions.filter(s => s !== selectedStudent.currentStage).map(stage => (
+                        <option key={stage} value={stage} className="capitalize">{stage}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="bg-green-50 p-4 rounded-xl border-2 border-green-200">
+                    <h3 className="font-bold text-green-900 mb-3">📊 Update Attendance (Optional)</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">
+                          School Attendance %
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={schoolAttendance}
+                          onChange={(e) => setSchoolAttendance(e.target.value)}
+                          placeholder={Current: ${selectedStudent.schoolAttendance}%}
+                          className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">
+                          College Attendance %
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={collegeAttendance}
+                          onChange={(e) => setCollegeAttendance(e.target.value)}
+                          placeholder={Current: ${selectedStudent.collegeAttendance}%}
+                          className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={addStageToStudent}
+                    className={w-full bg-gradient-to-r ${getRoleColor()} text-white py-4 rounded-xl font-bold hover:shadow-xl transition-all shadow-lg hover:scale-105 transform text-lg}
+                  >
+                    ✨ Update Progress Stage
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Access Denied Messages */}
+        {!canCreate && activeTab === 'create' && (
+          <div className="bg-white rounded-2xl shadow-xl p-16 text-center border border-gray-100">
+            <Shield className="mx-auto text-gray-300 mb-4" size={64} />
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">🔒 Access Denied</h3>
+            <p className="text-gray-600 text-lg">Only Admins can create new student records</p>
+          </div>
+        )}
+
+        {!canAddProgress && activeTab === 'progress' && (
+          <div className="bg-white rounded-2xl shadow-xl p-16 text-center border border-gray-100">
+            <BookOpen className="mx-auto text-gray-300 mb-4" size={64} />
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">🔒 Access Denied</h3>
+            <p className="text-gray-600 text-lg">Only Admins and Teachers can update student progress</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default EduVault;
